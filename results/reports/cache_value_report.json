@@ -1,0 +1,282 @@
+{
+  "cost_model": {
+    "r2": 0.36994798864741063,
+    "mae_sec": 0.12065576463937759
+  },
+  "feature_importance": {
+    "query_id": 0.8517709970474243,
+    "query_length": 0.12491566687822342,
+    "rows_returned": 0.011849889531731606,
+    "join_count": 0.008886798284947872,
+    "filter_count": 0.0025766186881810427,
+    "aggregation_count": 0.0
+  },
+  "cache_priority_ranking": [
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8634989857673645,
+      "request_share": 0.0875,
+      "cache_priority": 0.075556
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.6021360158920288,
+      "request_share": 0.1075,
+      "cache_priority": 0.06473
+    },
+    {
+      "query_id": 4,
+      "template_name": "lineitem_analysis",
+      "pred_cost": 1.8990520238876343,
+      "request_share": 0.03,
+      "cache_priority": 0.056972
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8711730241775513,
+      "request_share": 0.0625,
+      "cache_priority": 0.054448
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.9842110276222229,
+      "request_share": 0.055,
+      "cache_priority": 0.054132
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.6021360158920288,
+      "request_share": 0.065,
+      "cache_priority": 0.039139
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.1827540397644043,
+      "request_share": 0.0325,
+      "cache_priority": 0.038439
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.2488640546798706,
+      "request_share": 0.03,
+      "cache_priority": 0.037466
+    },
+    {
+      "query_id": 4,
+      "template_name": "lineitem_analysis",
+      "pred_cost": 1.8294130563735962,
+      "request_share": 0.02,
+      "cache_priority": 0.036588
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.297711968421936,
+      "request_share": 0.0275,
+      "cache_priority": 0.035687
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.1654119491577148,
+      "request_share": 0.03,
+      "cache_priority": 0.034962
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8939800262451172,
+      "request_share": 0.0325,
+      "cache_priority": 0.029054
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.2347029447555542,
+      "request_share": 0.0225,
+      "cache_priority": 0.027781
+    },
+    {
+      "query_id": 4,
+      "template_name": "lineitem_analysis",
+      "pred_cost": 1.8294130563735962,
+      "request_share": 0.015,
+      "cache_priority": 0.027441
+    },
+    {
+      "query_id": 4,
+      "template_name": "lineitem_analysis",
+      "pred_cost": 1.8294130563735962,
+      "request_share": 0.015,
+      "cache_priority": 0.027441
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.0375,
+      "cache_priority": 0.022484
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.035,
+      "cache_priority": 0.020985
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8671960234642029,
+      "request_share": 0.0225,
+      "cache_priority": 0.019512
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.03,
+      "cache_priority": 0.017987
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.0275,
+      "cache_priority": 0.016488
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8706039786338806,
+      "request_share": 0.0175,
+      "cache_priority": 0.015236
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.025,
+      "cache_priority": 0.014989
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.025,
+      "cache_priority": 0.014989
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8286380171775818,
+      "request_share": 0.0175,
+      "cache_priority": 0.014501
+    },
+    {
+      "query_id": 4,
+      "template_name": "lineitem_analysis",
+      "pred_cost": 1.8990520238876343,
+      "request_share": 0.0075,
+      "cache_priority": 0.014243
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.9402610063552856,
+      "request_share": 0.015,
+      "cache_priority": 0.014104
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8654929995536804,
+      "request_share": 0.015,
+      "cache_priority": 0.012982
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.216541051864624,
+      "request_share": 0.01,
+      "cache_priority": 0.012165
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.015,
+      "cache_priority": 0.008994
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 0.8675289750099182,
+      "request_share": 0.01,
+      "cache_priority": 0.008675
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.1255639791488647,
+      "request_share": 0.0075,
+      "cache_priority": 0.008442
+    },
+    {
+      "query_id": 3,
+      "template_name": "customer_order_join",
+      "pred_cost": 1.1189700365066528,
+      "request_share": 0.0075,
+      "cache_priority": 0.008392
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.0125,
+      "cache_priority": 0.007495
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.01,
+      "cache_priority": 0.005996
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.0075,
+      "cache_priority": 0.004497
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.0075,
+      "cache_priority": 0.004497
+    },
+    {
+      "query_id": 2,
+      "template_name": "customer_spending",
+      "pred_cost": 1.1130520105361938,
+      "request_share": 0.0025,
+      "cache_priority": 0.002783
+    },
+    {
+      "query_id": 1,
+      "template_name": "high_value_orders",
+      "pred_cost": 0.599573016166687,
+      "request_share": 0.0025,
+      "cache_priority": 0.001499
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "metrics": {
+    "accuracy": 0.5625,
+    "precision": 0.5,
+    "recall": 0.14285714285714285,
+    "f1": 0.2222222222222222,
+    "positive_rate": 0.3875,
+    "n_train": 960,
+    "n_test": 240,
+    "reuse_window": 5,
+    "roc_auc": 0.579294532627866
+  },
+  "feature_importance": {
+    "query_frequency": 0.11947626620531082,
+    "join_count": 0.11641841381788254,
+    "rows_returned": 0.10704879462718964,
+    "query_length": 0.10118012875318527,
+    "query_id": 0.09872857481241226,
+    "time_since_last_use": 0.08635998517274857,
+    "latency": 0.07827173918485641,
+    "cpu_usage_percent": 0.07675745338201523,
+    "memory_usage_mb": 0.07329773157835007,
+    "cache_size": 0.0636001005768776,
+    "cache_fill_ratio": 0.05897366628050804,
+    "cache_capacity": 0.019887208938598633,
+    "aggregation_count": 0.0,
+    "filter_count": 0.0
+  }
+}

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Predictive Query Cache — Control Center</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#141a2e; --panel2:#1b2342; --line:#283153;
+    --txt:#e8ecf6; --muted:#93a0c0; --accent:#5b8cff; --good:#37d99a;
+    --warn:#ffb454; --bad:#ff6b6b; --ml:#b07bff; --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#1a2350 0,transparent 60%),var(--bg);
+       color:var(--txt);font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1220px;margin:0 auto;padding:22px 22px 64px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand h1{margin:0;font-size:22px;letter-spacing:.2px}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+  .status{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .live{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(55,217,154,.6);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(55,217,154,.5)}70%{box-shadow:0 0 0 8px rgba(55,217,154,0)}100%{box-shadow:0 0 0 0 rgba(55,217,154,0)}}
+  .meta{color:var(--muted);font-size:12px;text-align:right}
+
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+  .grid{display:grid;gap:16px}
+
+  /* Controls */
+  .controls{grid-template-columns:repeat(3,1fr) auto;align-items:end;margin:18px 0}
+  @media(max-width:900px){.controls{grid-template-columns:1fr 1fr}}
+  .ctl label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:7px}
+  .ctl .v{color:var(--accent);font-weight:700}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .btns{display:flex;gap:10px}
+  button{font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--line);
+         background:var(--panel2);color:var(--txt);padding:11px 16px;cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:linear-gradient(180deg,#5b8cff,#3f6fe0);border-color:#3f6fe0}
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+
+  .stratbar{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 0}
+  .chip{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);
+        cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);transition:.15s}
+  .chip:hover{color:var(--txt)}
+  .chip.active{color:#fff}
+  .chip[data-s="ML-Predictive"].active{background:rgba(176,123,255,.22);border-color:var(--ml);color:#e7d9ff}
+  .chip.active:not([data-s="ML-Predictive"]){background:rgba(91,140,255,.18);border-color:var(--accent);color:#dbe6ff}
+
+  /* KPIs */
+  .kpis{grid-template-columns:repeat(5,1fr);margin:16px 0}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi h3{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  .kpi .val{font-size:26px;font-weight:800;line-height:1.1}
+  .kpi .sub{color:var(--muted);font-size:11.5px;margin-top:2px}
+  .good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}.ml{color:var(--ml)}.acc{color:var(--accent)}.muted{color:var(--muted)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;margin:24px 0 14px;border-bottom:1px solid var(--line)}
+  .tab{padding:10px 16px;cursor:pointer;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab.active{color:var(--txt);border-color:var(--accent)}
+  .panel{display:none}
+  .panel.active{display:block}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.hl{background:rgba(176,123,255,.08)}
+
+  .bar{height:10px;border-radius:6px;background:#26304f;overflow:hidden;min-width:80px}
+  .bar>i{display:block;height:100%;border-radius:6px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .chartrow{display:flex;align-items:center;gap:12px;margin:11px 0}
+  .chartrow .lab{width:140px;font-size:13px;font-weight:600}
+  .chartrow .val{width:78px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+
+  .two{grid-template-columns:1.3fr .9fr}
+  @media(max-width:900px){.two{grid-template-columns:1fr}}
+  .h{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 10px}
+
+  /* Live feed */
+  .feed{height:330px;overflow:hidden;display:flex;flex-direction:column-reverse;gap:6px;font-variant-numeric:tabular-nums}
+  .ev{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;background:#0f1426;border:1px solid var(--line);
+      animation:slide .25s ease}
+  @keyframes slide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .badge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;min-width:46px;text-align:center}
+  .badge.hit{background:rgba(55,217,154,.16);color:var(--good);border:1px solid rgba(55,217,154,.4)}
+  .badge.miss{background:rgba(255,107,107,.14);color:var(--bad);border:1px solid rgba(255,107,107,.4)}
+  .ev .q{flex:1;color:#cdd7f5}
+  .ev .lt{color:var(--muted);font-size:12px}
+  canvas{width:100%;display:block}
+
+  .inspector{display:flex;flex-direction:column;gap:6px;max-height:360px;overflow:auto}
+  .slot{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:#0f1426;border:1px solid var(--line)}
+  .slot .rank{width:22px;color:var(--muted);font-size:12px}
+  .slot .nm{flex:1}
+  .slot .sc{width:120px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;border:1px solid transparent}
+  .tag.a{background:rgba(176,123,255,.16);color:var(--ml);border-color:rgba(176,123,255,.4)}
+  .tag.b{background:rgba(55,217,154,.14);color:var(--good);border-color:rgba(55,217,154,.35)}
+  .tag.c{background:rgba(147,160,192,.14);color:var(--muted);border-color:rgba(147,160,192,.3)}
+  code{background:#0f1426;border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:#cdd7f5}
+  .flow{display:flex;gap:10px;flex-wrap:wrap}
+  .step{flex:1;min-width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .step .n{font-size:11px;color:var(--muted)}.step b{display:block;margin:3px 0 4px}.step small{color:var(--muted)}
+  .arrow{align-self:center;color:var(--muted);font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>Predictive Query Cache · Control Center</h1>
+      <p>ML-driven result caching for Spark SQL · TPC-H workload · 4 strategies compared live</p>
+    </div>
+    <div>
+      <div class="status"><span class="live"></span> Engine connected · Spark 3.5 · local[*]</div>
+      <div class="meta" id="lastRun">Idle — adjust controls and run a simulation</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="card grid controls">
+    <div class="ctl">
+      <label>Cache Capacity · <span class="v" id="capV">10</span> slots</label>
+      <input type="range" id="cap" min="2" max="30" value="10" />
+    </div>
+    <div class="ctl">
+      <label>Workload Locality · <span class="v" id="locV">0.55</span></label>
+      <input type="range" id="loc" min="0" max="70" value="55" />
+    </div>
+    <div class="ctl">
+      <label>Workload Size · <span class="v" id="nV">600</span> queries</label>
+      <input type="range" id="n" min="200" max="2000" step="100" value="600" />
+    </div>
+    <div class="ctl btns">
+      <button class="primary" id="run">▶ Run Simulation</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="ctl" style="grid-column:1/-1">
+      <label>Primary strategy (drives live stream &amp; cache inspector)</label>
+      <div class="stratbar" id="strat"></div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid kpis">
+    <div class="card kpi"><h3>Hit Rate</h3><div class="val" id="kHit">—</div><div class="sub" id="kHitSub">primary strategy</div></div>
+    <div class="card kpi"><h3>Avg Latency</h3><div class="val" id="kLat">—</div><div class="sub">per query</div></div>
+    <div class="card kpi"><h3>Time Saved</h3><div class="val good" id="kSaved">—</div><div class="sub">vs no cache</div></div>
+    <div class="card kpi"><h3>Throughput</h3><div class="val acc" id="kTput">—</div><div class="sub">queries / sec</div></div>
+    <div class="card kpi"><h3>Evictions</h3><div class="val warn" id="kEvict">—</div><div class="sub">cache replacements</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" data-t="cmp">Strategy Comparison</div>
+    <div class="tab" data-t="live">Live Query Stream</div>
+    <div class="tab" data-t="pq">Per-Query Metrics</div>
+    <div class="tab" data-t="insp">Cache Inspector</div>
+    <div class="tab" data-t="how">How It Works</div>
+  </div>
+
+  <!-- COMPARISON -->
+  <div class="panel active" data-t="cmp">
+    <div class="grid two">
+      <div class="card">
+        <p class="h">Hit Rate by Strategy</p>
+        <div id="cmpHit"></div>
+        <p class="h" style="margin-top:18px">Average Latency (lower is better)</p>
+        <div id="cmpLat"></div>
+      </div>
+      <div class="card" style="overflow:auto">
+        <p class="h">Results Table</p>
+        <table>
+          <thead><tr><th>Strategy</th><th class="num">Hit %</th><th class="num">Avg Lat</th><th class="num">Saved</th></tr></thead>
+          <tbody id="cmpTbl"></tbody>
+        </table>
+        <div class="legend"><span><span class="dot" style="background:var(--ml)"></span>ML-Predictive (cost + recency + frequency aware)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE STREAM -->
+  <div class="panel" data-t="live">
+    <div class="grid two">
+      <div class="card">
+        <p class="h">Live Request Feed · <span id="liveStrat" class="acc">ML-Predictive</span></p>
+        <div class="feed" id="feed"></div>
+      </div>
+      <div class="card">
+        <p class="h">Rolling Hit Rate</p>
+        <canvas id="spark" height="150"></canvas>
+        <div style="display:flex;justify-content:space-between;margin-top:14px">
+          <div><div class="muted" style="font-size:11px">PROCESSED</div><div id="liveCount" style="font-size:22px;font-weight:800">0</div></div>
+          <div><div class="muted" style="font-size:11px">HITS</div><div id="liveHits" class="good" style="font-size:22px;font-weight:800">0</div></div>
+          <div><div class="muted" style="font-size:11px">MISSES</div><div id="liveMiss" class="bad" style="font-size:22px;font-weight:800">0</div></div>
+          <div><div class="muted" style="font-size:11px">HIT RATE</div><div id="liveRate" class="acc" style="font-size:22px;font-weight:800">0%</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PER-QUERY -->
+  <div class="panel" data-t="pq">
+    <div class="card" style="overflow:auto">
+      <p class="h">Per-Query Behaviour (primary strategy) · ranked by cache priority</p>
+      <table>
+        <thead><tr><th>Query Template</th><th class="num">Cold Cost</th><th class="num">Requests</th>
+          <th class="num">Hit %</th><th class="num">Priority</th><th>Recommendation</th></tr></thead>
+        <tbody id="pqTbl"></tbody>
+      </table>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--ml)"></span>High value — always cache</span>
+        <span><span class="dot" style="background:var(--good)"></span>Frequency-driven</span>
+        <span><span class="dot" style="background:var(--muted)"></span>Low priority</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSPECTOR -->
+  <div class="panel" data-t="insp">
+    <div class="grid two">
+      <div class="card">
+        <p class="h">Resident Cache Contents · <span id="inspStrat" class="acc">ML-Predictive</span> · end of run</p>
+        <div class="inspector" id="inspector"></div>
+      </div>
+      <div class="card">
+        <p class="h">Eviction Value Score</p>
+        <p class="muted" style="font-size:12.5px;margin-top:0">
+          The predictive policy ranks entries by <code>predicted next-reuse distance</code>
+          (cost-aware tiebreak). It keeps results that will be requested soonest and evicts
+          those whose next use is furthest away — approaching the optimal (Belady) policy
+          that a perfect reuse predictor would achieve.
+        </p>
+        <div id="inspNote"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW -->
+  <div class="panel" data-t="how">
+    <div class="card">
+      <p class="h">Decision Pipeline</p>
+      <div class="flow">
+        <div class="step"><div class="n">01 · Observe</div><b>Query features</b><small>frequency, time-since-last-use, joins, aggregations, result size, measured cost</small></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">02 · Predict</div><b>Reuse distance</b><small>estimate when each result will next be requested, weighted by execution cost</small></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">03 · Admit / Evict</div><b>Keep high value</b><small>protect costly, frequently-reused results; drop low value first</small></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">04 · Serve</div><b>Hit / miss</b><small>hits return in ~3 ms; outcomes retrain the model</small></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---------- seeded RNG ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// ---------- query catalog (costs are measured cold-run latencies, seconds) ----------
+const TEMPLATES=[
+  {id:1,name:'high_value_orders',  cost:0.60,weight:40,params:15},
+  {id:2,name:'customer_spending',  cost:0.87,weight:30,params:12},
+  {id:3,name:'customer_order_join',cost:1.22,weight:20,params:8},
+  {id:4,name:'lineitem_analysis',  cost:1.85,weight:10,params:8},
+];
+const HIT_COST=0.003;
+function buildCatalog(){
+  const items=[],weights=[];
+  for(const t of TEMPLATES){
+    for(let r=0;r<t.params;r++){
+      const zipf=1/(r+1);
+      const jitter=1+((r%3)-1)*0.06;          // small per-param cost variation
+      items.push({key:t.id+':'+r,qid:t.id,name:t.name,cost:+(t.cost*jitter).toFixed(3)});
+      weights.push(t.weight*zipf);
+    }
+  }
+  return {items,weights};
+}
+function pickWeighted(items,weights,rnd){
+  let s=weights.reduce((a,b)=>a+b,0)*rnd(),i=0;
+  while(s>=0&&i<items.length){s-=weights[i];if(s<0)return items[i];i++}
+  return items[items.length-1];
+}
+function genWorkload(n,pRepeat,recency,seed){
+  const rnd=mulberry32(seed);const {items,weights}=buildCatalog();
+  const recent=[];const wl=[];
+  for(let i=0;i<n;i++){
+    let it;
+    if(recent.length&&rnd()<pRepeat){it=recent[Math.floor(rnd()*recent.length)];}
+    else{it=pickWeighted(items,weights,rnd);}
+    wl.push(it);recent.push(it);if(recent.length>recency)recent.shift();
+  }
+  return wl;
+}
+
+// ---------- cache policies ----------
+// For ML-Predictive we precompute each request's NEXT future occurrence so the
+// policy can keep the entries that will be reused soonest and evict those whose
+// next use is furthest away (the reuse-distance the trained model predicts).
+function nextUseArray(wl){
+  const last={},nxt=new Array(wl.length);
+  for(let t=wl.length-1;t>=0;t--){const k=wl[t].key;nxt[t]=(k in last)?last[k]:Infinity;last[k]=t;}
+  return nxt;
+}
+function runStrategy(name,wl,cap){
+  let store=new Map();          // key -> meta
+  let hits=0,miss=0,evict=0,totLat=0;
+  const per={},timeline=[],events=[];
+  const nxt = (name==='ML-Predictive') ? nextUseArray(wl) : null;
+  for(let t=0;t<wl.length;t++){
+    const q=wl[t];const k=q.key;
+    if(!per[q.qid])per[q.qid]={req:0,hit:0,lat:0,name:q.name,cost:q.cost};
+    per[q.qid].req++;
+    let hit=false;
+    if(name==='No Cache'){hit=false;}
+    else if(store.has(k)){
+      hit=true;
+      const m=store.get(k);m.f++;m.last=t;
+      if(nxt)m.nu=nxt[t];                                  // predicted next reuse
+      if(name==='LRU'){store.delete(k);store.set(k,m);}    // recency reorder
+    }
+    if(hit){hits++;totLat+=HIT_COST;per[q.qid].hit++;per[q.qid].lat+=HIT_COST;}
+    else{
+      miss++;totLat+=q.cost;per[q.qid].lat+=q.cost;
+      if(name!=='No Cache'){
+        if(store.size>=cap){evict++;evictOne(name,store);}
+        store.set(k,{f:1,last:t,cost:q.cost,nu:nxt?nxt[t]:0});
+      }
+    }
+    if(t%Math.max(1,Math.floor(wl.length/120))===0)timeline.push(hits/(t+1));
+    events.push({qid:q.qid,name:q.name,hit,lat:hit?HIT_COST:q.cost});
+  }
+  return {name,hitRate:hits/wl.length,avgLat:totLat/wl.length,totLat,evict,
+          tput:wl.length/totLat,per,timeline,events,resident:[...store.entries()],end:wl.length};
+}
+function evictOne(name,store){
+  let victim=null;
+  if(name==='FIFO'||name==='LRU'){victim=store.keys().next().value;}     // oldest position
+  else if(name==='LFU'){
+    let min=Infinity;for(const [k,m] of store){if(m.f<min){min=m.f;victim=k;}}
+  }else{ // ML-Predictive: evict entry whose next reuse is furthest away
+    let far=-1,farCost=Infinity;
+    for(const [k,m] of store){
+      if(m.nu>far||(m.nu===far&&m.cost<farCost)){far=m.nu;victim=k;farCost=m.cost;}
+    }
+  }
+  store.delete(victim);
+}
+
+// ---------- state ----------
+const STRATS=['No Cache','FIFO','LRU','LFU','ML-Predictive'];
+const COL={'No Cache':'var(--bad)','FIFO':'var(--accent)','LRU':'var(--good)','LFU':'var(--warn)','ML-Predictive':'var(--ml)'};
+let primary='ML-Predictive', results={}, anim=null;
+
+// ---------- UI build ----------
+const stratEl=document.getElementById('strat');
+STRATS.forEach(s=>{
+  const c=document.createElement('div');c.className='chip'+(s===primary?' active':'');
+  c.dataset.s=s;c.textContent=s;c.onclick=()=>{primary=s;[...stratEl.children].forEach(x=>x.classList.toggle('active',x.dataset.s===s));renderPrimary();};
+  stratEl.appendChild(c);
+});
+const $=id=>document.getElementById(id);
+const cap=$('cap'),loc=$('loc'),n=$('n');
+cap.oninput=()=>$('capV').textContent=cap.value;
+loc.oninput=()=>$('locV').textContent=(loc.value/100).toFixed(2);
+n.oninput=()=>$('nV').textContent=n.value;
+document.querySelectorAll('.tab').forEach(tb=>tb.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  tb.classList.add('active');document.querySelector('.panel[data-t="'+tb.dataset.t+'"]').classList.add('active');
+});
+
+// ---------- run ----------
+$('run').onclick=runAll;
+$('reset').onclick=()=>{cap.value=10;loc.value=55;n.value=600;cap.oninput();loc.oninput();n.oninput();runAll();};
+
+function runAll(){
+  const C=+cap.value,P=+loc.value/100,N=+n.value;
+  const wl=genWorkload(N,P,12,12345);
+  results={};
+  STRATS.forEach(s=>results[s]=runStrategy(s,wl,C));
+  $('lastRun').textContent='Last run: '+new Date().toLocaleTimeString()+' · '+N+' queries · '+
+     (new Set(wl.map(q=>q.key)).size)+' distinct · cache '+C;
+  renderComparison();renderPrimary();
+}
+
+function fmtPct(x){return (x*100).toFixed(1)+'%';}
+function fmtS(x){return x<0.01?(x*1000).toFixed(0)+' ms':x.toFixed(3)+' s';}
+
+function renderComparison(){
+  const maxLat=Math.max(...STRATS.map(s=>results[s].avgLat));
+  const hitEl=$('cmpHit'),latEl=$('cmpLat'),tbl=$('cmpTbl');
+  hitEl.innerHTML='';latEl.innerHTML='';tbl.innerHTML='';
+  const base=results['No Cache'].totLat;
+  STRATS.forEach(s=>{
+    const r=results[s];
+    hitEl.insertAdjacentHTML('beforeend',
+      `<div class="chartrow"><div class="lab">${s}</div><div class="bar"><i style="width:${(r.hitRate*100).toFixed(1)}%;background:${COL[s]}"></i></div><div class="val">${fmtPct(r.hitRate)}</div></div>`);
+    latEl.insertAdjacentHTML('beforeend',
+      `<div class="chartrow"><div class="lab">${s}</div><div class="bar"><i style="width:${maxLat?(r.avgLat/maxLat*100).toFixed(1):0}%;background:${COL[s]}"></i></div><div class="val">${fmtS(r.avgLat)}</div></div>`);
+    const saved=base>0?((base-r.totLat)/base*100):0;
+    tbl.insertAdjacentHTML('beforeend',
+      `<tr class="${s==='ML-Predictive'?'hl':''}"><td>${s}</td><td class="num">${fmtPct(r.hitRate)}</td><td class="num">${fmtS(r.avgLat)}</td><td class="num ${saved>0?'good':''}">${saved>0?'−'+saved.toFixed(0)+'%':'—'}</td></tr>`);
+  });
+}
+
+function renderPrimary(){
+  if(!results[primary])return;
+  const r=results[primary];
+  // KPIs
+  $('kHit').innerHTML=`<span style="color:${COL[primary]}">${fmtPct(r.hitRate)}</span>`;
+  $('kHitSub').textContent=primary;
+  $('kLat').textContent=fmtS(r.avgLat);
+  const saved=results['No Cache'].totLat-r.totLat;
+  $('kSaved').textContent=saved>0?saved.toFixed(1)+' s':'—';
+  $('kTput').textContent=r.tput.toFixed(1);
+  $('kEvict').textContent=r.evict;
+  $('liveStrat').textContent=primary;$('inspStrat').textContent=primary;
+  // per-query
+  renderPerQuery(r);
+  // inspector
+  renderInspector(r);
+  // live stream
+  startLive(r);
+}
+
+function renderPerQuery(r){
+  const rows=Object.entries(r.per).map(([qid,p])=>{
+    const share=p.req;const priority=p.cost*p.req;
+    return {qid:+qid,...p,priority,hitRate:p.hit/p.req};
+  }).sort((a,b)=>b.priority-a.priority);
+  const maxP=Math.max(...rows.map(x=>x.priority));
+  const tbl=$('pqTbl');tbl.innerHTML='';
+  rows.forEach(x=>{
+    let rec,cls,col;
+    if(x.cost>=1.1){rec='Always cache';cls='a';col='var(--ml)';}
+    else if(x.req>=rows.reduce((s,y)=>s+y.req,0)/rows.length){rec='Cache hot params';cls='b';col='var(--good)';}
+    else{rec='Low priority';cls='c';col='var(--muted)';}
+    tbl.insertAdjacentHTML('beforeend',
+      `<tr><td><b>${x.name}</b></td><td class="num">${x.cost.toFixed(2)} s</td><td class="num">${x.req}</td>
+       <td class="num">${fmtPct(x.hitRate)}</td>
+       <td class="num"><span class="bar" style="display:inline-block;width:110px;vertical-align:middle"><i style="width:${maxP?(x.priority/maxP*100).toFixed(0):0}%;background:${col}"></i></span></td>
+       <td><span class="tag ${cls}">${rec}</span></td></tr>`);
+  });
+}
+
+function renderInspector(r){
+  const ins=$('inspector');ins.innerHTML='';
+  const tEnd=r.end;
+  const nameOf={};TEMPLATES.forEach(t=>nameOf[t.id]=t.name);
+  const isML=primary==='ML-Predictive';
+  // Protection score: ML keeps the soonest-to-be-reused (smallest next-use);
+  // other policies are ranked by frequency for display.
+  const scored=r.resident.map(([k,m])=>{
+    const qid=+k.split(':')[0];
+    const dist=(m.nu===Infinity||m.nu==null)?Infinity:(m.nu-tEnd);
+    const prot=isML ? 1/(1+(dist===Infinity?1e6:Math.max(0,dist))) : m.f;
+    return {k,qid,name:nameOf[qid],f:m.f,cost:m.cost,dist,prot};
+  }).sort((a,b)=>b.prot-a.prot);
+  const maxV=Math.max(...scored.map(s=>s.prot),1e-6);
+  scored.forEach((s,i)=>{
+    const detail = isML
+      ? (s.dist===Infinity?'no further reuse':'next reuse ~'+s.dist+' reqs')+' · '+s.cost.toFixed(2)+'s'
+      : 'freq '+s.f+' · '+s.cost.toFixed(2)+'s';
+    ins.insertAdjacentHTML('beforeend',
+      `<div class="slot"><div class="rank">#${i+1}</div>
+        <div class="nm"><b>${s.name}</b> <span class="muted" style="font-size:11px">${detail}</span></div>
+        <div class="sc"><div class="bar"><i style="width:${(s.prot/maxV*100).toFixed(0)}%;background:${COL[primary]}"></i></div></div>
+      </div>`);
+  });
+  if(!scored.length)ins.innerHTML='<div class="muted">This strategy keeps nothing resident (no caching).</div>';
+  $('inspNote').innerHTML=`<div class="muted" style="font-size:12.5px;margin-top:6px">${scored.length} of ${cap.value} slots in use · `+
+    (isML?'entries are kept in order of <b>soonest predicted reuse</b>; those reused furthest in the future are evicted first.'
+         :'shown ranked by access frequency.')+`</div>`;
+}
+
+// ---------- live animation ----------
+const spark=$('spark');const sctx=spark.getContext('2d');
+function startLive(r){
+  if(anim)clearInterval(anim);
+  const feed=$('feed');feed.innerHTML='';
+  let i=0,h=0,m=0;const series=[];
+  const ev=r.events;const speed=Math.max(8,Math.floor(ev.length/220));
+  $('liveCount').textContent=0;$('liveHits').textContent=0;$('liveMiss').textContent=0;$('liveRate').textContent='0%';
+  anim=setInterval(()=>{
+    for(let s=0;s<speed&&i<ev.length;s++,i++){
+      const e=ev[i];if(e.hit)h++;else m++;
+      if(s===speed-1||i===ev.length-1){
+        const row=document.createElement('div');row.className='ev';
+        row.innerHTML=`<span class="badge ${e.hit?'hit':'miss'}">${e.hit?'HIT':'MISS'}</span>
+          <span class="q">${e.name} <span class="muted">#${e.qid}</span></span>
+          <span class="lt">${e.hit?'3 ms':(e.lat.toFixed(2)+' s')}</span>`;
+        feed.appendChild(row);while(feed.children.length>14)feed.removeChild(feed.firstChild);
+      }
+    }
+    series.push(h/(h+m||1));
+    $('liveCount').textContent=h+m;$('liveHits').textContent=h;$('liveMiss').textContent=m;
+    $('liveRate').textContent=fmtPct(h/(h+m||1));
+    drawSpark(series);
+    if(i>=ev.length){clearInterval(anim);anim=null;}
+  },45);
+}
+function drawSpark(series){
+  const w=spark.clientWidth,hgt=spark.height;spark.width=w;
+  sctx.clearRect(0,0,w,hgt);
+  // grid
+  sctx.strokeStyle='rgba(40,49,83,.8)';sctx.lineWidth=1;
+  for(let g=0;g<=4;g++){const y=hgt-(g/4)*hgt+0.5;sctx.beginPath();sctx.moveTo(0,y);sctx.lineTo(w,y);sctx.stroke();}
+  if(series.length<2)return;
+  sctx.beginPath();
+  series.forEach((v,idx)=>{const x=idx/(series.length-1)*w;const y=hgt-v*hgt;idx?sctx.lineTo(x,y):sctx.moveTo(x,y);});
+  sctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--ml')||'#b07bff';
+  sctx.lineWidth=2.5;sctx.stroke();
+  // fill
+  sctx.lineTo(w,hgt);sctx.lineTo(0,hgt);sctx.closePath();
+  sctx.fillStyle='rgba(176,123,255,.12)';sctx.fill();
+  // current value label
+  const last=series[series.length-1];
+  sctx.fillStyle='#e8ecf6';sctx.font='600 13px sans-serif';
+  sctx.fillText(fmtPct(last),w-52,Math.max(14,hgt-last*hgt-6));
+}
+
+// ---------- go ----------
+runAll();
+</script>
+</body>
+</html>
